@@ -115,11 +115,19 @@ class TradingLimits(BaseSettings):
     max_drawdown_percent: float = float(os.getenv("TRADING_MAX_DRAWDOWN_PERCENT", "15.0"))
     order_timeout_ms: int = int(os.getenv("TRADING_ORDER_TIMEOUT_MS", "500"))
     
-    # Demo mode settings
+    # Demo mode settings - ACTIVE (not paper trading)
     demo_mode: bool = os.getenv("TRADING_DEMO_MODE", "true").lower() == "true"
-    demo_account: str = os.getenv("TRADING_DEMO_ACCOUNT", "DEMO")  # DEMO, SANDBOX, or LIVE
+    demo_account: str = os.getenv("TRADING_DEMO_ACCOUNT", "MT5")  # MT5 (primary), COINBASE_SANDBOX (fallback), LIVE (never use in demo)
+    demo_broker: str = os.getenv("TRADING_DEMO_BROKER", "MT5")  # MT5 for Forex/CFDs, COINBASE for crypto
     demo_initial_btc: float = float(os.getenv("TRADING_DEMO_INITIAL_BTC", "10.0"))
     demo_initial_usd: float = float(os.getenv("TRADING_DEMO_INITIAL_USD", "100000.0"))
+    
+    # MT5 Demo account settings
+    mt5_login: int = int(os.getenv("MT5_LOGIN", "1000000"))
+    mt5_password: str = os.getenv("MT5_PASSWORD", "demo")
+    mt5_server: str = os.getenv("MT5_SERVER", "DEMO")
+    mt5_leverage: int = int(os.getenv("MT5_LEVERAGE", "100"))
+    mt5_enabled: bool = os.getenv("MT5_ENABLED", "true").lower() == "true"
 
     class Config:
         env_file = ".env"

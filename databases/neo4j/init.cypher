@@ -1,12 +1,34 @@
 -- Neo4j Knowledge Graph Initialization
 -- Knowledge graph for trading patterns, instruments, market regimes, and lessons learned
+-- DEMO ACCOUNT MODE: MT5 Demo Trading (not paper trading)
 
 -- Create constraint for unique pattern IDs
 CREATE CONSTRAINT IF NOT EXISTS unique_pattern_id FOR (p:Pattern) REQUIRE p.id IS UNIQUE;
 CREATE CONSTRAINT IF NOT EXISTS unique_instrument_symbol FOR (i:Instrument) REQUIRE i.symbol IS UNIQUE;
 CREATE CONSTRAINT IF NOT EXISTS unique_regime_id FOR (r:MarketRegime) REQUIRE r.id IS UNIQUE;
 
--- Create nodes for instruments (Coinbase Advanced Trading)
+-- Create Account Type nodes (DEMO mode active, not PAPER)
+CREATE (demo_account:AccountType {
+  id: "account_demo",
+  name: "Demo Account",
+  type: "DEMO",
+  broker: "MT5",
+  description: "MetaTrader 5 Demo Trading Account - Real-time prices, virtual funds",
+  is_active: true,
+  created_at: datetime()
+});
+
+CREATE (sandbox_account:AccountType {
+  id: "account_sandbox",
+  name: "Sandbox Account",
+  type: "SANDBOX",
+  broker: "COINBASE",
+  description: "Coinbase Sandbox - Paper trading with virtual funds",
+  is_active: false,
+  created_at: datetime()
+});
+
+-- Create nodes for instruments (Coinbase Spot)
 CREATE (btc:Instrument {
   symbol: "BTC-USD",
   name: "Bitcoin",
@@ -14,6 +36,7 @@ CREATE (btc:Instrument {
   type: "spot",
   base_asset: "BTC",
   quote_asset: "USD",
+  account_type: "SANDBOX",
   created_at: datetime()
 });
 
@@ -24,6 +47,84 @@ CREATE (eth:Instrument {
   type: "spot",
   base_asset: "ETH",
   quote_asset: "USD",
+  account_type: "SANDBOX",
+  created_at: datetime()
+});
+
+-- Create nodes for MT5 Forex instruments (DEMO account)
+CREATE (eurusd:Instrument {
+  symbol: "EURUSD",
+  name: "Euro vs US Dollar",
+  exchange: "MT5",
+  type: "forex",
+  base_asset: "EUR",
+  quote_asset: "USD",
+  account_type: "DEMO",
+  min_lot: 0.01,
+  pip_value: 0.0001,
+  created_at: datetime()
+});
+
+CREATE (gbpusd:Instrument {
+  symbol: "GBPUSD",
+  name: "British Pound vs US Dollar",
+  exchange: "MT5",
+  type: "forex",
+  base_asset: "GBP",
+  quote_asset: "USD",
+  account_type: "DEMO",
+  min_lot: 0.01,
+  pip_value: 0.0001,
+  created_at: datetime()
+});
+
+CREATE (usdjpy:Instrument {
+  symbol: "USDJPY",
+  name: "US Dollar vs Japanese Yen",
+  exchange: "MT5",
+  type: "forex",
+  base_asset: "USD",
+  quote_asset: "JPY",
+  account_type: "DEMO",
+  min_lot: 0.01,
+  pip_value: 0.01,
+  created_at: datetime()
+});
+
+-- Create nodes for MT5 CFD instruments (DEMO account)
+CREATE (ger40:Instrument {
+  symbol: "GER40",
+  name: "DAX Index (German Blue Chips)",
+  exchange: "MT5",
+  type: "cfd_index",
+  base_asset: "DAX",
+  quote_asset: "EUR",
+  account_type: "DEMO",
+  min_lot: 0.1,
+  created_at: datetime()
+});
+
+CREATE (us30:Instrument {
+  symbol: "US30",
+  name: "Dow Jones 30 Index",
+  exchange: "MT5",
+  type: "cfd_index",
+  base_asset: "DJIA",
+  quote_asset: "USD",
+  account_type: "DEMO",
+  min_lot: 0.1,
+  created_at: datetime()
+});
+
+CREATE (xauusd:Instrument {
+  symbol: "XAUUSD",
+  name: "Gold vs US Dollar",
+  exchange: "MT5",
+  type: "cfd_commodity",
+  base_asset: "GOLD",
+  quote_asset: "USD",
+  account_type: "DEMO",
+  min_lot: 0.01,
   created_at: datetime()
 });
 
