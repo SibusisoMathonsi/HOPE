@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools==75.8.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "btc-paper-trader"
+version = "0.2.0"
+description = "BTC paper-trading research platform with learning layer"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi==0.165.0",
+    "jinja2==3.1.6",
+    "python-multipart==0.0.20",
+    "uvicorn==0.34.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "build==1.2.2.post1",
+    "httpx2==2.16.2",
+    "pytest==8.3.5",
+    "pytest-asyncio==0.24.0",
+    "ruff==0.11.2",
+]
+mt5 = ["MetaTrader5==5.0.6231; sys_platform == 'win32'"]
+phase3 = [
+    "psycopg[binary]==3.3.8",
+    "pgvector==0.3.1",
+    "sqlalchemy==2.0.34",
+    "alembic==1.14.0",
+    "openai==1.49.0",
+    "apscheduler==3.11.1",
+    "pydantic-settings==2.3.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+btc_trader = ["templates/*.html", "static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

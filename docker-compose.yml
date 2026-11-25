@@ -1,0 +1,184 @@
+version: "3.8"
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hope-trading-bot
+    image: hope-trading-bot:latest
+    ports:
+      - "8000:8000"
+      - "8001:8001"
+    environment:
+      - ENVIRONMENT=development
+      - LOG_LEVEL=INFO
+      - PYTHONUNBUFFERED=1
+      - COINBASE_API_PASSPHRASE=${COINBASE_API_PASSPHRASE:-dev_passphrase}
+      - COINBASE_API_KEY=${COINBASE_API_KEY:-dev_key}
+      - COINBASE_API_SECRET=${COINBASE_API_SECRET:-dev_secret}
+      - DATABASE_URL=postgresql://trader:trader_dev_password_12345@postgres:5432/hope_trading
+      - NEO4J_URI=bolt://neo4j:7687
+      - NEO4J_USER=neo4j
+      - NEO4J_PASSWORD=${NEO4J_PASSWORD:-neo4j_dev_password}
+      - REDIS_URL=redis://:redis_dev_password@redis:6379/0
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./config:/app/config
+    restart_policy:
+      condition: on-failure
+      delay: 5s
+      max_attempts: 3
+      window: 120s
+    networks:
+      - hope-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # PostgreSQL with pgvector extension
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: hope-postgres
+    environment:
+      POSTGRES_DB: hope_trading
+      POSTGRES_USER: trader
+      POSTGRES_PASSWORD: trader_dev_password_12345
+      POSTGRES_INITDB_ARGS: "-c shared_preload_libraries=vector"
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./databases/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql
+      - ./databases/postgres/pgvector_setup.sql:/docker-entrypoint-initdb.d/02-pgvector.sql
+      - ./databases/postgres/timescale_setup.sql:/docker-entrypoint-initdb.d/03-timescale.sql
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U trader -d hope_trading" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - hope-network
+
+  # Neo4j Knowledge Graph
+  neo4j:
+    image: neo4j:5.26-community
+    container_name: hope-neo4j
+    environment:
+      NEO4J_AUTH: neo4j/neo4j_dev_password
+      NEO4J_dbms_memory_heap_initial__size: 512M
+      NEO4J_dbms_memory_heap_max__size: 1G
+    ports:
+      - "7474:7474"  # Browser UI
+      - "7687:7687"  # Bolt protocol
+    volumes:
+      - neo4j_data:/var/lib/neo4j/data
+      - ./databases/neo4j/init.cypher:/var/lib/neo4j/import/init.cypher
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:7474" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - hope-network
+
+  # Redis for session state caching
+  redis:
+    image: redis:7-alpine
+    container_name: hope-redis
+    command: redis-server --appendonly yes --requirepass redis_dev_password
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: [ "CMD", "redis-cli", "-a", "redis_dev_password", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - hope-network
+
+  # NATS message bus
+  nats:
+    image: nats:2-alpine
+    container_name: hope-nats
+    command: >
+      -js
+      -sd /data
+      -c /etc/nats/nats.conf
+    ports:
+      - "4222:4222"  # Client connections
+      - "8222:8222"  # Monitoring
+    volumes:
+      - nats_data:/data
+      - ./docker/nats.conf:/etc/nats/nats.conf
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8222/varz" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - hope-network
+
+  # TimescaleDB extension (for time-series OHLCV data)
+  timescaledb:
+    image: timescale/timescaledb:latest-pg16
+    container_name: hope-timescaledb
+    environment:
+      POSTGRES_DB: hope_timeseries
+      POSTGRES_USER: trader
+      POSTGRES_PASSWORD: trader_dev_password_12345
+    ports:
+      - "5433:5432"
+    volumes:
+      - timescaledb_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U trader -d hope_timeseries" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - hope-network
+
+  # Prometheus for metrics collection
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: hope-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./docker/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    networks:
+      - hope-network
+
+volumes:
+  postgres_data:
+    driver: local
+  neo4j_data:
+    driver: local
+  redis_data:
+    driver: local
+  nats_data:
+    driver: local
+  timescaledb_data:
+    driver: local
+  prometheus_data:
+    driver: local
+
+networks:
+  hope-network:
+    driver: bridge

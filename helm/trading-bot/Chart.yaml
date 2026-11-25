@@ -1,0 +1,19 @@
+apiVersion: v2
+name: trading-bot
+description: AI BTC Trading System - HOPE
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - trading
+  - bitcoin
+  - cryptocurrency
+  - ai
+  - machine-learning
+home: https://github.com/tradingbot/hope
+sources:
+  - https://github.com/tradingbot/hope
+maintainers:
+  - name: HOPE Trading Bot Team
+    email: team@hope-trading.dev
+dependencies: []

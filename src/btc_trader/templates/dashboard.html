@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+
+{% block body %}
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="BTC research dashboard home">
+      <span class="brand-mark" aria-hidden="true">B</span>
+      <span class="brand-copy">
+        <span class="brand-name">BTC RESEARCH</span>
+        <span class="brand-caption">MARKET SIMULATOR</span>
+      </span>
+    </a>
+    <nav class="topbar-nav" aria-label="Dashboard sections">
+      <a class="nav-link nav-link-active" href="#overview">Overview</a>
+      <a class="nav-link" href="#market-data">Market</a>
+      <a class="nav-link" href="#activity">Activity</a>
+    </nav>
+    <div class="topbar-state">
+      <span class="paper-tag"><span class="paper-tag-dot" aria-hidden="true"></span> PAPER ONLY</span>
+      <span id="session-status" class="status-chip" data-status="loading">Loading</span>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="page-heading" id="overview" aria-labelledby="page-title">
+      <div class="heading-content">
+        <p class="eyebrow">RESEARCH WORKSPACE / BTC-USD</p>
+        <h1 id="page-title">Read the market.<br><span class="title-accent">Test the signal.</span></h1>
+        <p class="heading-copy">A transparent BTC research desk with automatic candle replay and paper-only execution. MetaTrader 5 access is read-only.</p>
+        <div class="hero-meta" aria-label="Workspace configuration">
+          <span><span class="hero-meta-label">FEED</span><strong>BTCUSDm</strong></span>
+          <span><span class="hero-meta-label">TIMEFRAME</span><strong>1H</strong></span>
+          <span><span class="hero-meta-label">EXECUTION</span><strong>PAPER ONLY</strong></span>
+        </div>
+      </div>
+      <div class="heading-actions">
+        <span class="sync-caption"><span class="live-dot" aria-hidden="true"></span> AUTOMATIC FEED</span>
+        <button id="refresh-dashboard" class="button button-quiet" type="button">
+          <span class="button-icon" aria-hidden="true">↻</span>
+          Refresh data
+        </button>
+      </div>
+    </section>
+
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+    <section class="panel account-panel" id="mt5-account" aria-labelledby="account-heading">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">LIVE ACCOUNT / READ ONLY</p>
+          <h2 id="account-heading">MetaTrader 5 account</h2>
+        </div>
+        <span id="mt5-account-state" class="status-chip" data-status="starting">Starting</span>
+      </div>
+      <p id="mt5-account-message" class="form-help" role="status" aria-live="polite">Waiting for the current MT5 account snapshot...</p>
+      <div class="account-metric-grid" aria-label="Live MT5 account values">
+        <article class="account-stat account-stat-primary">
+          <p class="metric-label">Balance</p>
+          <p id="mt5-account-balance" class="metric-value">Loading...</p>
+        </article>
+        <article class="account-stat">
+          <p class="metric-label">Equity</p>
+          <p id="mt5-account-equity" class="metric-value">Loading...</p>
+        </article>
+        <article class="account-stat">
+          <p class="metric-label">Free margin</p>
+          <p id="mt5-account-free-margin" class="metric-value">Loading...</p>
+        </article>
+        <article class="account-stat">
+          <p class="metric-label">Floating P&amp;L</p>
+          <p id="mt5-account-profit" class="metric-value">Loading...</p>
+        </article>
+      </div>
+      <dl class="account-details">
+        <div><dt>Account currency</dt><dd id="mt5-account-currency">Loading...</dd></div>
+        <div><dt>Used margin</dt><dd id="mt5-account-margin">Loading...</dd></div>
+        <div><dt>Margin level</dt><dd id="mt5-account-margin-level">Loading...</dd></div>
+      </dl>
+      <div class="account-positions">
+        <h3 id="mt5-positions-heading">BTCUSDm open positions</h3>
+        <div class="table-wrap">
+          <table aria-labelledby="mt5-positions-heading">
+            <thead><tr><th scope="col">Symbol</th><th scope="col">Side</th><th scope="col">Volume</th><th scope="col">Entry</th><th scope="col">Current</th><th scope="col">Floating P&amp;L</th></tr></thead>
+            <tbody id="mt5-positions-table"><tr><td colspan="6" class="empty-cell">Waiting for MT5 account data.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <div class="content-grid">
+      <section class="panel chart-panel" id="market-data" aria-labelledby="market-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">MARKET DATA</p>
+            <h2 id="market-heading">BTC-USD close</h2>
+          </div>
+          <span id="dataset-summary" class="data-pill">No candles imported</span>
+        </div>
+        <div id="price-chart" class="chart-frame">
+          <p class="empty-state">Waiting for automatic MT5 candle sync.</p>
+        </div>
+      </section>
+
+      <section class="panel controls-panel" id="simulation" aria-labelledby="controls-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">SESSION CONTROL</p>
+            <h2 id="controls-heading">Simulation</h2>
+          </div>
+          <span id="session-id" class="subtle-label">Session —</span>
+        </div>
+        <div class="button-stack">
+          <button id="start-session" class="button button-primary" type="button">Start simulation</button>
+          <button id="step-session" class="button button-secondary" type="button">Process next candle now</button>
+          <button id="pause-session" class="button button-quiet" type="button">Pause simulation</button>
+          <button id="new-session" class="button button-quiet" type="button">Create new session</button>
+        </div>
+        <p id="auto-simulation-status" class="control-hint" role="status" aria-live="polite">Starting automatic paper simulation...</p>
+        <p class="control-hint">Automatically processes one candle per minute. Signals use candle-close data; simulated fills occur no earlier than the next candle open. A risk-limit halt waits for review.</p>
+      </section>
+
+      <section class="panel import-panel" id="feed-status" aria-labelledby="import-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">AUTOMATIC DATA FEED</p>
+            <h2 id="import-heading">MetaTrader 5</h2>
+          </div>
+          <span id="mt5-sync-state" class="status-chip" data-status="starting">Starting</span>
+        </div>
+        <p class="form-help">Read-only feed from the running terminal. The system imports the latest 1,000 closed BTCUSDm 1-hour candles at startup, then checks for new candles every minute. No CSV upload or live orders.</p>
+        <dl class="performance-list">
+          <div><dt>MT5 symbol</dt><dd>BTCUSDm</dd></div>
+          <div><dt>Interval</dt><dd>1 hour</dd></div>
+          <div><dt>Most recent closed candle</dt><dd id="mt5-latest-candle">Waiting for first sync</dd></div>
+        </dl>
+        <p id="mt5-sync-message" class="form-help" role="status">Connecting to MT5...</p>
+      </section>
+
+      <section class="panel performance-panel" id="performance" aria-labelledby="performance-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">STRATEGY REVIEW</p>
+            <h2 id="performance-heading">Backtest comparison</h2>
+          </div>
+        </div>
+        <dl class="performance-list">
+          <div><dt>Paper session equity</dt><dd id="performance-paper">$—</dd></div>
+          <div><dt>Strategy backtest</dt><dd id="performance-strategy">$—</dd></div>
+          <div><dt>Buy-and-hold baseline</dt><dd id="performance-baseline">$—</dd></div>
+          <div><dt>Backtest max drawdown</dt><dd id="performance-drawdown">—%</dd></div>
+          <div><dt>Backtest observations</dt><dd id="performance-observations">—</dd></div>
+        </dl>
+      </section>
+
+      <section class="panel table-panel" id="activity" aria-labelledby="decisions-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">STRATEGY ACTIVITY</p>
+            <h2 id="decisions-heading">Recent decisions</h2>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Time</th><th scope="col">Signal</th><th scope="col">Target exposure</th></tr></thead>
+            <tbody id="decisions-table"><tr><td colspan="3" class="empty-cell">No decisions yet.</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel table-panel" aria-labelledby="fills-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">SIMULATED EXECUTIONS</p>
+            <h2 id="fills-heading">Recent fills</h2>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Time</th><th scope="col">Side</th><th scope="col">Quantity</th><th scope="col">Fee</th></tr></thead>
+            <tbody id="fills-table"><tr><td colspan="4" class="empty-cell">No fills yet.</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel sessions-panel" aria-labelledby="sessions-heading">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">SESSION HISTORY</p>
+            <h2 id="sessions-heading">Recent sessions</h2>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Session</th><th scope="col">Status</th><th scope="col">Started</th></tr></thead>
+            <tbody id="sessions-table"><tr><td colspan="3" class="empty-cell">No session history.</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+    <footer class="footer-note">Research and simulation only. Historical performance does not predict future results.</footer>
+  </main>
+{% endblock %}
